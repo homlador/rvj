@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust vs Java</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #fff; --ink: #1d2433; --muted: #5b6577; --line: #dde1ea;
+    --accent: #b7410e; --accent2: #2457c5; --ok: #1d7a46; --bad: #b3261e;
+    --code-bg: #12161f; --code-ink: #e6e9f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  nav button { border: 1px solid var(--line); background: var(--bg); padding: 8px 12px; border-radius: 999px; cursor: pointer; font: inherit; color: var(--ink); }
+  nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  nav button.done:not(.active) { border-color: var(--ok); }
+  main { max-width: 980px; margin: 0 auto; padding: 20px; }
+  section { display: none; }
+  section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  h2 { margin-top: 0; }
+  .task { border-left: 5px solid var(--accent2); background: #eef3ff; padding: 12px 16px; border-radius: 8px; margin: 12px 0; }
+  .task b.label { color: var(--accent2); }
+  .meta { color: var(--muted); font-size: .9rem; }
+  pre { background: var(--code-bg); color: var(--code-ink); padding: 14px 16px; border-radius: 10px; overflow-x: auto; margin: 10px 0; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #eceff5; padding: 1px 5px; border-radius: 4px; }
+  pre code { background: none; padding: 0; }
+  .cmt { color: #8b95a9; }
+  .err { background: #fdecea; border: 1px solid #f3b8b3; color: #5f1410; padding: 12px 16px; border-radius: 8px; font-family: ui-monospace, Menlo, monospace; font-size: .9rem; white-space: pre-wrap; }
+  button.btn { background: var(--accent2); color: #fff; border: 0; padding: 9px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+  button.btn.secondary { background: #e3e7f0; color: var(--ink); }
+  a.btn { display: inline-block; text-decoration: none; background: var(--accent); color: #fff; padding: 9px 14px; border-radius: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  .col { border: 2px dashed var(--line); border-radius: 10px; padding: 10px; min-height: 160px; }
+  .col h3 { margin: 0 0 8px; font-size: 1rem; }
+  .col.yes h3 { color: var(--ok); } .col.no h3 { color: var(--bad); }
+  .note { background: #fff8d6; border: 1px solid #ecd97a; border-radius: 6px; padding: 6px 8px; margin: 6px 0; display: flex; justify-content: space-between; gap: 8px; }
+  .note button { border: 0; background: none; cursor: pointer; color: var(--muted); }
+  input[type=text], textarea, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; width: 100%; }
+  textarea { resize: vertical; min-height: 80px; }
+  .add { display: flex; gap: 6px; margin-top: 8px; align-items: flex-start; }
+  .add textarea { flex: 1; }
+  .add button { flex-shrink: 0; }
+  .quiz label { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; cursor: pointer; }
+  .quiz label.right { border-color: var(--ok); background: #e8f6ee; }
+  #quiz2 label { display: flex; gap: 10px; align-items: flex-start; }
+  #quiz2 label pre { margin: 0; flex: 1; }
+  #quiz2 label input { margin-top: 12px; }
+  .quiz label.wrong { border-color: var(--bad); background: #fdecea; }
+  .feedback { margin-top: 8px; font-weight: 600; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  iframe.pg { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; background: #fff; }
+  .hidden { display: none; }
+  .pager { display: flex; justify-content: space-between; margin-top: 18px; }
+  .check li { list-style: none; margin: 6px 0; }
+  .check { padding-left: 0; }
+</style>
+</head>
+<body>
+
+<nav id="nav"></nav>
+
+<main>
+
+<!-- 1: Predict -->
+<section data-id="phase-1" data-title="1">
+  <div class="card">
+    <h2>Was passiert, wenn das Programm gestartet wird?</h2>
+    <!-- 
+    <p>Das Szenario: <b>Ausleihterminal einer Bibliothek</b> soll zu einem Titel den Autor anzeigen. Wenn jemand nach einem Titel fragt, den es nicht gibt, soll das Terminal <b>weiterlaufen</b>.</p>
+  -->
+    
+    <pre><code id="rustCode">struct Buch {
+    titel: &amp;'static str,
+    autor: &amp;'static str,
+}
+
+fn main() {
+    let buecher = vec![
+        Buch { titel: "1984", autor: "George Orwell" },
+        Buch { titel: "Die Verwandlung", autor: "Franz Kafka" },
+        Buch { titel: "Momo", autor: "Michael Ende" },
+    ];
+
+    let gesucht = "1984";
+    let ergebnis = buecher.iter().find(|b| b.titel == gesucht);
+
+    println!("Der Autor ist: {}", ergebnis.autor);
+}</code></pre>    
+    <div style="background: #f9f5f0; border: 1px solid var(--accent); border-radius: 12px; padding: 18px 20px; margin-top: 16px;">
+      <h3 style="margin-top: 0; color: var(--accent);">Was passiert Ihrer Meinung nach?</h3>
+      <div id="notes-open"></div>
+      <div class="add"><textarea id="in-open" placeholder="Ihre Vermutung mit Begründung …"></textarea><button class="btn" data-add="open">+ Hinzufügen</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2: Run -->
+<section data-id="phase-2" data-title="2">
+  <div class="card">
+    <h2>Ausführen und vergleichen</h2>
+    <div class="task"><b class="label">Arbeitsauftrag:</b> Führen Sie den Code im Rust Playground aus und vergleichen Sie das Ergebnis mit den Vermutungen.</div>
+    <iframe class="pg" title="Rust Playground" loading="lazy"></iframe>
+    <div class="row">
+      <a class="btn secondary playLink" target="_blank" rel="noopener">In neuem Tab öffnen ↗</a>
+      <button class="btn secondary" id="copyCode">Code kopieren</button>
+      <span class="meta" id="copyState"></span>
+    </div>
+
+    <details><summary>Erwartetes Ergebnis (erst nach dem Ausführen aufdecken)</summary>
+      <p>Ein <b>Kompilierfehler</b>, sinngemäß: Auf <code>Option&lt;&amp;Buch&gt;</code> gibt es kein Feld <code>autor</code>.</p>
+      <div class="err">error[E0609]: no field `autor` on type `Option&lt;&amp;Buch&gt;`
+  --&gt; src/main.rs:15:50
+   |
+15 |     println!("Der Autor ist: {}", ergebnis.autor);
+   |                                            ^^^^^ unknown field
+   |
+help: one of the expressions' fields has a field of the same name
+   |
+   |  ergebnis.unwrap().autor</div>
+      <p class="meta">Der genaue Wortlaut kann je nach Compiler-Version abweichen.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 3: Investigate -->
+<section data-id="phase-3" data-title="3">
+  <div class="card">
+    <h2>Vergleich von Java und Rust</h2>
+    <h3>Rust</h3>
+    <pre><code class="rust-mirror"></code></pre>
+    <p>Es tritt ein <b>Kompilierfehler</b> auf.</p>
+    <div class="err">error[E0609]: no field `autor` on type `Option&lt;&amp;Buch&gt;`
+  --&gt; src/main.rs:15:50
+   |
+15 |     println!("Der Autor ist: {}", ergebnis.autor);
+   |                                            ^^^^^ unknown field</div>
+    <h3>Java</h3>
+    <pre><code>import java.util.List;
+
+class Buch {
+    String titel;
+    String autor;
+
+    Buch(String titel, String autor) {
+        this.titel = titel;
+        this.autor = autor;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+
+        List&lt;Buch&gt; buecher = List.of(
+            new Buch("1984", "George Orwell"),
+            new Buch("Die Verwandlung", "Franz Kafka"),
+            new Buch("Momo", "Michael Ende")
+        );
+
+        String gesucht = "1984";
+        Buch ergebnis = null;
+
+        for (Buch buch : buecher) {
+            if (buch.titel.equals(gesucht)) {
+                ergebnis = buch;
+                break;
+            }
+        }
+
+        System.out.println("Der Autor ist: " + ergebnis.autor);
+    }
+}
+</code></pre>
+
+
+
+    <div class="quiz" id="quiz" data-correct="b" data-ok="✓ Richtig: Der Fehler zeigt sich erst im Betrieb, und mit „1984“ fällt er gar nicht auf." data-help="help">
+      <p><b>Zur Selbstprüfung:</b> Wann macht der Java-Code Probleme?</p>
+      <label><input type="radio" name="q" value="a"> Immer, sobald das Programm startet.</label>
+      <label><input type="radio" name="q" value="b"> Nur zur Laufzeit, wenn kein Buch gefunden wird und <code>ergebnis</code> <code>null</code> bleibt (z. B. bei „Faust“).</label>
+      <label><input type="radio" name="q" value="c"> Nie, der Java-Compiler fängt das ab.</label>
+      <div class="feedback"></div>
+    </div>
+    <details id="help" class="hidden" open><summary>Erklärungshilfe</summary>
+      <ul>
+        <li>Java: Mit „1984“ läuft das Programm fehlerfrei. Der Fehler zeigt sich erst bei einem unbekannten Titel, also im Betrieb (<code>NullPointerException</code>).</li>
+        <li>Rust: <code>find</code> liefert <code>Option&lt;&amp;Buch&gt;</code>. „Vielleicht nichts“ steckt im Typ, und der Compiler verlangt, dass man es behandelt, unabhängig davon, welcher Titel gesucht wird.</li>
+        <li>Die Prüfung ist in Rust Pflicht statt guter Vorsatz.</li>
+      </ul>
+    </details>
+
+    <div class="quiz" id="quiz2" data-correct="c" data-ok="✓ Richtig: Erst wird geprüft, ob es ein Ergebnis gibt, und der Fall „nicht gefunden“ bekommt eine eigene Meldung.">
+      <p><b>Welcher Java-Code behandelt den Fall „nicht gefunden“ richtig?</b></p>
+      <label><input type="radio" name="q2" value="a" data-why="Die Bedingung ist vertauscht: Bei null wird auf ergebnis.autor zugegriffen, und das wirft eine NullPointerException.">
+<pre><code>if (ergebnis == null) {
+    System.out.println("Der Autor ist: " + ergebnis.autor);
+} else {
+    System.out.println("Buch nicht gefunden.");
+}</code></pre></label>
+      <label><input type="radio" name="q2" value="b" data-why="ergebnis.autor wird gelesen, bevor geprüft ist, ob ergebnis selbst null ist. Der Absturz passiert schon in der Bedingung.">
+<pre><code>if (ergebnis.autor != null) {
+    System.out.println("Der Autor ist: " + ergebnis.autor);
+} else {
+    System.out.println("Buch nicht gefunden.");
+}</code></pre></label>
+      <label><input type="radio" name="q2" value="c">
+<pre><code>if (ergebnis != null) {
+    System.out.println("Der Autor ist: " + ergebnis.autor);
+} else {
+    System.out.println("Buch nicht gefunden.");
+}</code></pre></label>
+      <div class="feedback"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4: Modify -->
+<section data-id="phase-4" data-title="4">
+  <div class="card">
+    <h2>Reparieren mit <code>if let</code></h2>
+    
+    <div class="card" style="background:#f9fafc">
+      <p><code>if let Some(buch) = ergebnis</code> ist ein Muster: Ist <code>ergebnis</code> ein <code>Some</code>, wird der Inhalt an <code>buch</code> gebunden und der erste Block läuft.</p>
+<pre><code>if let Some(buch) = ergebnis {
+    // Zugriff auf buch.autor ist jetzt sicher
+} else {
+    // Kein Buch gefunden, eigene Meldung ausgeben
+}</code></pre>
+    </div>
+
+<!--    
+    <h2>Reparieren mit <code>if let</code></h2>
+    <div class="card" style="background:#f9fafc">
+      <b>Beispiel: <code>if let</code> in Aktion</b>
+      <p>Das Programm sucht in einer Liste den ersten Namen, der mit einem bestimmten Buchstaben beginnt, und gibt ihn aus oder meldet, dass es keinen gibt.</p>
+<pre><code>let namen = vec!["Anna", "Ben", "Clara"];
+let anfang = "B";
+let ergebnis = namen.iter().find(|name| name.starts_with(anfang));   <span class="cmt">// Option&lt;&amp;&amp;str&gt;</span>
+
+if let Some(name) = ergebnis {
+    println!("Gefundener Name: {}", name);
+} else {
+    println!("Kein Name mit {}", anfang);
+}</code></pre>
+      <p><b>Erklärung</b></p>
+      <ul>
+        <li>In Java wird überprüft, ob ein Wert null ist, bevor darauf zugegriffen wird. Das wird in Rust mit <code>if let Some(..)</code> erreicht.</li>
+        <li><code>find</code> liefert den ersten passenden Namen als <code>Some(…)</code>, oder <code>None</code>, wenn keiner passt.</li>
+        <li><code>Some(name)</code> ist ein Muster: Ist <code>ergebnis</code> ein <code>Some</code>, wird der Inhalt an <code>name</code> gebunden und der erste Block läuft.</li>
+      </ul>
+    </div>
+  -->
+    <div class="task"><b class="label">Arbeitsauftrag:</b> <br>
+      1. Reparieren Sie den Rust-Code mit <code>if let</code> <br>
+      2. Geben Sie für den Fall „nicht gefunden“ eine eigene Meldung aus. <br>
+      3. Testen Sie mit <code>gesucht = "Faust"</code> </div>
+    <iframe class="pg" title="Rust Playground" loading="lazy"></iframe>
+        <div class="row"><a class="btn secondary playLink" target="_blank" rel="noopener">In neuem Tab öffnen ↗</a></div>
+    <details><summary>Mögliche Lösung</summary>
+<pre><code>if let Some(buch) = ergebnis {
+    println!("Der Autor ist: {}", buch.autor);
+} else {
+    println!("Kein Buch mit dem Titel {} gefunden", gesucht);
+}</code></pre>
+      <p class="meta">Erwartete Ausgaben: „1984“ → <code>Der Autor ist: George Orwell</code>; „Faust“ → <code>Kein Buch mit dem Titel Faust gefunden</code>.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 5: Make -->
+<section data-id="phase-5" data-title="5">
+  <div class="card">
+    <h2>Umgekehrt suchen</h2>
+    <div class="task"><b class="label">Arbeitsauftrag:</b> Suchen Sie umgekehrt nach einem <b>Autor</b> und geben Sie den Titel seines Buchs aus. Behandeln Sie auch hier den Fall „nicht gefunden“.</div>
+    <iframe class="pg" title="Rust Playground" loading="lazy"></iframe>
+    <div class="row"><a class="btn secondary playLink" target="_blank" rel="noopener">In neuem Tab öffnen ↗</a></div>
+    <details><summary>Tipp bei Stocken</summary>
+      <p>Nur die Bedingung im <code>find</code> muss angepasst werden: <code>b.autor == ...</code></p></details>
+    <details><summary>Mögliche Lösung</summary>
+<pre><code>let gesuchter_autor = "Stephen King";
+let ergebnis = buecher.iter().find(|b| b.autor == gesuchter_autor);
+
+if let Some(buch) = ergebnis {
+    println!("Der Titel ist: {}", buch.titel);
+} else {
+    println!("Kein Buch von {} gefunden", gesuchter_autor);
+}</code></pre></details>
+    <div class="task" style="border-left-color:var(--accent)"><b class="label" style="color:var(--accent)">Zusatzaufgabe für Schnelle:</b> Schreiben Sie die Ausgabe mit <code>match</code> statt <code>if let</code>. Löschen Sie dann den <code>None</code>-Zweig und beobachten Sie, was der Compiler meldet.</div>
+    <details><summary>Lösung und Beobachtung</summary>
+<pre><code>match ergebnis {
+    Some(buch) =&gt; println!("Der Titel ist: {}", buch.titel),
+    None =&gt; println!("Kein Buch von {} gefunden", gesuchter_autor),
+}</code></pre>
+      <p>Ohne den <code>None</code>-Zweig meldet der Compiler sinngemäß <code>error[E0004]: non-exhaustive patterns: `None` not covered</code>. Rust erzwingt die Behandlung aller Fälle.</p>
+    </details>
+  </div>
+</section>
+
+<!-- 6: Reflexion -->
+<section data-id="reflexion" data-title="Reflexion">
+  <div class="card">
+    <h2>Rückblick auf die Sammlung aus Phase 1</h2>
+    <p class="meta">Welche Ihrer Vermutungen haben sich bestätigt, welche nicht?</p>
+    <div id="recap-open"></div>
+    
+    <h2>Zusammenfassung</h2>
+    <ol>
+      <li>Wer hat im Rust-Programm den Fehler gefunden, und wann?</li>
+      <li>Wer und wann wäre es in Java gewesen?</li>      
+      <li>Welche Sprache ist besser geeignet für die Entwicklung sicherer Software?</li>
+    </ol>
+  
+    <!-- 
+    <p><b>Zur Betonung des Nutzens:</b> In Java hängt die Sicherheit davon ab, dass jemand an die <code>null</code>-Prüfung denkt, und ein Versäumnis zeigt sich erst im Betrieb, vielleicht bei den Nutzenden. Rust meldet dasselbe Problem schon beim Kompilieren, bevor das Programm überhaupt läuft. Der Compiler wird so zum geduldigen Prüfer, der den Fehler zeigt, solange er noch nichts kostet.</p>
+  -->
+
+  <!-- 
+    <div class="row" style="margin-top:16px"><button class="btn" id="reveal">Angewendetes Fachdidaktisches Prinzip</button></div>
+    <div id="revealBox" class="hidden task" style="margin-top:12px">
+      <p><b>Das war PRIMM</b> (<b>P</b>redict, <b>R</b>un, <b>I</b>nvestigate, <b>M</b>odify, <b>M</b>ake) nach Sue Sentance und Jane Waite. Das Prinzip stellt das <b>Lesen und Verstehen von Code</b> vor das Schreiben.</p>
+    </div>
+-->
+
+    <h3>Zur Vertiefung</h3>
+    <p><a href="https://www.heise.de/hintergrund/Aus-Softwarefehlern-lernen-Teil-7-Der-Milliarden-Dollar-Fehler-11067587.html" target="_blank" rel="noopener">Aus Softwarefehlern lernen, Teil 7: Der Milliarden-Dollar-Fehler</a> (heise.de).</p>
+  </div>
+</section>
+
+<div class="pager">
+  <button class="btn secondary" id="prev">← Zurück</button>
+  <button class="btn" id="next">Weiter →</button>
+</div>
+
+</main>
+
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section'));
+  var nav = document.getElementById('nav');
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('primm.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('primm.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var current = 0, visited = {};
+
+  sections.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.textContent = s.dataset.title;
+    b.onclick = function () { go(i); };
+    nav.appendChild(b);
+  });
+
+  // Abschnitte sind per URL-Anker erreichbar, z. B. #phase-3 oder #reflexion (auch kurz: #3)
+  var syncingHash = false;
+  function indexFromHash() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, '')).toLowerCase();
+    if (/^[1-5]$/.test(h)) h = 'phase-' + h;
+    for (var i = 0; i < sections.length; i++) if (sections[i].dataset.id === h) return i;
+    return 0;
+  }
+
+  function go(i, keepHash) {
+    current = Math.max(0, Math.min(sections.length - 1, i));
+    var hash = '#' + sections[current].dataset.id;
+    if (!keepHash && location.hash !== hash) { syncingHash = true; location.hash = hash; }
+    visited[current] = true;
+    sections.forEach(function (s, j) { s.classList.toggle('active', j === current); });
+    Array.prototype.forEach.call(nav.children, function (b, j) {
+      b.classList.toggle('active', j === current);
+      b.classList.toggle('done', !!visited[j] && j !== current);
+    });
+    document.getElementById('prev').style.visibility = current === 0 ? 'hidden' : 'visible';
+    document.getElementById('next').style.visibility = current === sections.length - 1 ? 'hidden' : 'visible';
+    if (sections[current].dataset.title === 'Reflexion') renderRecap();
+    loadFrames();
+    window.scrollTo(0, 0);
+  }
+  document.getElementById('prev').onclick = function () { go(current - 1); };
+  document.getElementById('next').onclick = function () { go(current + 1); };
+
+  // Whiteboard - Migration von alten Strukturen
+  var notes = store.get('notes', { open: [] });
+  // Fallback: Wenn alte Struktur vorhanden, in neue konvertieren
+  if (notes.yes || notes.no) {
+    var oldNotes = [];
+    if (notes.yes && Array.isArray(notes.yes)) oldNotes = oldNotes.concat(notes.yes);
+    if (notes.no && Array.isArray(notes.no)) oldNotes = oldNotes.concat(notes.no);
+    notes = { open: oldNotes };
+    store.set('notes', notes);
+  }
+  function renderNotes() {
+    var box = document.getElementById('notes-open');
+    box.innerHTML = '';
+    if (!notes.open) notes.open = [];
+    notes.open.forEach(function (t, i) {
+      var n = document.createElement('div'); n.className = 'note';
+      var sp = document.createElement('span'); sp.textContent = t;
+      var x = document.createElement('button'); x.textContent = '✕'; x.title = 'Entfernen';
+      x.onclick = function () { notes.open.splice(i, 1); store.set('notes', notes); renderNotes(); };
+      n.appendChild(sp); n.appendChild(x); box.appendChild(n);
+    });
+  }
+  function addNote(k) {
+    var inp = document.getElementById('in-' + k), v = inp.value.trim();
+    if (!v) return;
+    if (!notes[k]) notes[k] = [];
+    notes[k].push(v); inp.value = ''; store.set('notes', notes); renderNotes();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'), function (b) {
+    b.onclick = function () { addNote(b.dataset.add); };
+  });
+  var openField = document.getElementById('in-open');
+  if (openField) {
+    openField.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.ctrlKey) addNote('open'); });
+  }
+  renderNotes();
+
+  function renderRecap() {
+    var box = document.getElementById('recap-open');
+    box.innerHTML = '';
+    if (!notes.open.length) { box.innerHTML = '<span class="meta">Keine digitalen Einträge.</span>'; return; }
+    notes.open.forEach(function (t) {
+      var n = document.createElement('div'); n.className = 'note'; n.textContent = t; box.appendChild(n);
+    });
+  }
+
+  // Code + Playground
+  function getCode() { return document.getElementById('rustCode').textContent; }
+  function playUrl() {
+    return 'https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code=' + encodeURIComponent(getCode());
+  }
+  // Frames werden erst beim Betreten der Phase geladen; bei Codeänderung werden sie neu aufgebaut.
+  function updateLink() {
+    Array.prototype.forEach.call(document.querySelectorAll('.rust-mirror'), function (c) { c.textContent = getCode(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.playLink'), function (a) { a.href = playUrl(); });
+    Array.prototype.forEach.call(document.querySelectorAll('iframe.pg'), function (f) { f.removeAttribute('src'); });
+  }
+  function loadFrames() {
+    Array.prototype.forEach.call(sections[current].querySelectorAll('iframe.pg'), function (f) {
+      if (!f.getAttribute('src')) f.src = playUrl();
+    });
+  }
+  updateLink();
+  document.getElementById('copyCode').onclick = function () {
+    var st = document.getElementById('copyState');
+    (navigator.clipboard ? navigator.clipboard.writeText(getCode()) : Promise.reject()).then(
+      function () { st.textContent = 'Kopiert.'; },
+      function () { st.textContent = 'Kopieren nicht möglich, bitte Code manuell markieren.'; });
+  };
+
+  // Quizze: data-correct = richtige Antwort, data-ok = Text bei richtiger Antwort,
+  // data-help = optionale Erklärungshilfe, data-why am Radio-Button = Begründung bei falscher Antwort
+  Array.prototype.forEach.call(document.querySelectorAll('.quiz'), function (quiz) {
+    Array.prototype.forEach.call(quiz.querySelectorAll('input'), function (r) {
+      r.onchange = function () {
+        Array.prototype.forEach.call(quiz.querySelectorAll('label'), function (l) { l.classList.remove('right', 'wrong'); });
+        var ok = r.value === quiz.dataset.correct;
+        r.parentNode.classList.add(ok ? 'right' : 'wrong');
+        var fb = quiz.querySelector('.feedback');
+        fb.style.color = ok ? 'var(--ok)' : 'var(--bad)';
+        fb.textContent = ok ? quiz.dataset.ok
+          : '✗ Falsch. ' + (r.dataset.why || 'Lesen Sie die Erklärungshilfe unten und versuchen Sie es erneut.');
+        if (quiz.dataset.help) {
+          var help = document.getElementById(quiz.dataset.help);
+          help.classList.remove('hidden');
+          help.open = true;
+        }
+      };
+    });
+  });
+
+  var revealBtn = document.getElementById('reveal');
+  if (revealBtn) {
+    revealBtn.onclick = function () {
+      document.getElementById('revealBox').classList.remove('hidden');
+      this.classList.add('hidden');
+    };
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight') go(current + 1);
+    if (e.key === 'ArrowLeft') go(current - 1);
+  });
+
+  window.addEventListener('hashchange', function () {
+    if (syncingHash) { syncingHash = false; return; }
+    go(indexFromHash(), true);
+  });
+
+  // Initialisierung: Zu Phase 1 navigieren (wenn kein Hash) oder zur entsprechenden Phase
+  var index = indexFromHash();
+  go(index, false);
+})();
+</script>
+</body>
+</html>
