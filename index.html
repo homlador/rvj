@@ -225,7 +225,7 @@ public class Main {
     <h2>Reparieren mit <code>if let</code></h2>
     
     <div class="card" style="background:#f9fafc">
-      <p><code>if let Some(buch) = ergebnis</code> ist ein Muster: Ist <code>ergebnis</code> ein <code>Some</code>, wird der Inhalt an <code>buch</code> gebunden und der erste Block läuft.</p>
+      <p>In Rust verwendet man <code>if let Some(...)</code> um sicherzustellen, dass ein Wert nicht <code>None</code> ist, bevor darauf zugegriffen wird.</p>
 <pre><code>if let Some(buch) = ergebnis {
     // Zugriff auf buch.autor ist jetzt sicher
 } else {
